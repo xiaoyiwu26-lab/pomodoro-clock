@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>番茄钟</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: "SF Pro Text", "PingFang SC", -apple-system, sans-serif;
+      background: #2C3E50;
+      color: #ECF0F1;
+      height: 100vh;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    /* 标题栏 */
+    .titlebar {
+      height: 32px;
+      background: rgba(0, 0, 0, 0.3);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      -webkit-app-region: drag;
+    }
+
+    .titlebar-title {
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .titlebar-controls {
+      display: flex;
+      gap: 8px;
+      -webkit-app-region: no-drag;
+    }
+
+    .titlebar-btn {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      border: none;
+      cursor: pointer;
+      transition: filter 0.15s;
+    }
+
+    .titlebar-btn:hover {
+      filter: brightness(1.2);
+    }
+
+    .btn-minimize {
+      background: #F1C40F;
+    }
+
+    .btn-close {
+      background: #E74C3C;
+    }
+
+    /* 主内容 */
+    .container {
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      height: calc(100vh - 32px);
+    }
+
+    /* 番茄图标 */
+    .tomato-icon {
+      font-size: 48px;
+      margin-top: 20px;
+    }
+
+    /* 时间显示 */
+    .time-display {
+      font-family: "SF Mono", "Consolas", monospace;
+      font-size: 72px;
+      font-weight: bold;
+      margin: 16px 0;
+      letter-spacing: 2px;
+    }
+
+    .time-display.running {
+      animation: pulse 1s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.6; }
+    }
+
+    /* 状态标签 */
+    .status-label {
+      font-size: 18px;
+      color: #BDC3C7;
+      margin-bottom: 24px;
+    }
+
+    /* 状态切换按钮 */
+    .state-switcher {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 24px;
+    }
+
+    .state-btn {
+      padding: 8px 16px;
+      border: 2px solid #34495E;
+      background: transparent;
+      color: #95A5A6;
+      border-radius: 20px;
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .state-btn:hover {
+      border-color: #5D6D7E;
+      color: #ECF0F1;
+    }
+
+    .state-btn.active {
+      background: #E74C3C;
+      border-color: #E74C3C;
+      color: white;
+    }
+
+    .state-btn.active.pomodoro {
+      background: #E74C3C;
+      border-color: #E74C3C;
+    }
+
+    .state-btn.active.short {
+      background: #27AE60;
+      border-color: #27AE60;
+    }
+
+    .state-btn.active.long {
+      background: #3498DB;
+      border-color: #3498DB;
+    }
+
+    /* 番茄计数 */
+    .pomodoro-count {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 32px;
+    }
+
+    .pomodoro-dot {
+      font-size: 20px;
+      color: #34495E;
+      transition: color 0.3s;
+    }
+
+    .pomodoro-dot.completed {
+      color: #E74C3C;
+    }
+
+    /* 控制按钮 */
+    .controls {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 40px;
+    }
+
+    .btn {
+      padding: 12px 32px;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: filter 0.15s, transform 0.1s;
+    }
+
+    .btn:hover {
+      filter: brightness(1.1);
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: #E74C3C;
+      color: white;
+    }
+
+    .btn-secondary {
+      background: #34495E;
+      color: #ECF0F1;
+    }
+
+    /* 设置信息 */
+    .settings {
+      font-size: 14px;
+      color: #7F8C8D;
+      text-align: center;
+      line-height: 1.8;
+    }
+
+    .settings span {
+      color: #95A5A6;
+    }
+  </style>
+</head>
+<body>
+  <!-- 标题栏 -->
+  <div class="titlebar">
+    <span class="titlebar-title">番茄钟</span>
+    <div class="titlebar-controls">
+      <button class="titlebar-btn btn-minimize" id="btn-minimize"></button>
+      <button class="titlebar-btn btn-close" id="btn-close"></button>
+    </div>
+  </div>
+
+  <!-- 主内容 -->
+  <div class="container">
+    <div class="tomato-icon">🍅</div>
+
+    <div class="state-switcher">
+      <button class="state-btn pomodoro active" data-state="pomodoro">番茄</button>
+      <button class="state-btn short" data-state="shortBreak">短休</button>
+      <button class="state-btn long" data-state="longBreak">长休</button>
+    </div>
+
+    <div class="time-display" id="time-display">25:00</div>
+
+    <div class="status-label" id="status-label">专注时间</div>
+
+    <div class="pomodoro-count" id="pomodoro-count">
+      <span class="pomodoro-dot">○</span>
+      <span class="pomodoro-dot">○</span>
+      <span class="pomodoro-dot">○</span>
+      <span class="pomodoro-dot">○</span>
+    </div>
+
+    <div class="controls">
+      <button class="btn btn-primary" id="btn-start">开始</button>
+      <button class="btn btn-secondary" id="btn-reset">重置</button>
+    </div>
+
+    <div class="settings">
+      番茄: <span>25</span> 分钟 | 短休: <span>5</span> 分钟 | 长休: <span>15</span> 分钟
+    </div>
+  </div>
+
+  <script>
+    // 时间配置（秒）
+    const POMODORO_TIME = 25 * 60;
+    const SHORT_BREAK = 5 * 60;
+    const LONG_BREAK = 15 * 60;
+    const POMODOROS_BEFORE_LONG_BREAK = 4;
+
+    // 状态
+    let currentState = 'pomodoro'; // pomodoro, shortBreak, longBreak
+    let timeLeft = POMODORO_TIME;
+    let timerId = null;
+    let pomodoroCount = 0;
+    let isRunning = false;
+
+    // DOM 元素
+    const timeDisplay = document.getElementById('time-display');
+    const statusLabel = document.getElementById('status-label');
+    const pomodoroDots = document.querySelectorAll('.pomodoro-dot');
+    const btnStart = document.getElementById('btn-start');
+    const btnReset = document.getElementById('btn-reset');
+    const btnMinimize = document.getElementById('btn-minimize');
+    const btnClose = document.getElementById('btn-close');
+    const stateBtns = document.querySelectorAll('.state-btn');
+
+    // 格式化时间
+    function formatTime(seconds) {
+      const mins = Math.floor(seconds / 60);
+      const secs = seconds % 60;
+      return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+    }
+
+    // 更新显示
+    function updateDisplay() {
+      timeDisplay.textContent = formatTime(timeLeft);
+
+      if (isRunning) {
+        timeDisplay.classList.add('running');
+      } else {
+        timeDisplay.classList.remove('running');
+      }
+
+      // 更新番茄计数
+      const completedInCycle = pomodoroCount % POMODOROS_BEFORE_LONG_BREAK;
+      // 完成 4 个番茄后显示 4 个点（进入长休前的反馈）
+      const dotsToShow = (completedInCycle === 0 && pomodoroCount > 0) ? POMODOROS_BEFORE_LONG_BREAK : completedInCycle;
+      pomodoroDots.forEach((dot, index) => {
+        if (index < dotsToShow) {
+          dot.textContent = '●';
+          dot.classList.add('completed');
+        } else {
+          dot.textContent = '○';
+          dot.classList.remove('completed');
+        }
+      });
+    }
+
+    // 获取当前状态的初始时间
+    function getStateTime() {
+      switch (currentState) {
+        case 'pomodoro': return POMODORO_TIME;
+        case 'shortBreak': return SHORT_BREAK;
+        case 'longBreak': return LONG_BREAK;
+        default: return POMODORO_TIME;
+      }
+    }
+
+    // 获取状态标签
+    function getStateLabel() {
+      switch (currentState) {
+        case 'pomodoro': return '专注时间';
+        case 'shortBreak': return '短休息';
+        case 'longBreak': return '长休息';
+        default: return '专注时间';
+      }
+    }
+
+    // 计时器 tick
+    function tick() {
+      if (timeLeft > 0) {
+        timeLeft--;
+        updateDisplay();
+      } else {
+        clearInterval(timerId);
+        timerId = null;
+        isRunning = false;
+
+        // 发送通知
+        if (currentState === 'pomodoro') {
+          pomodoroCount++;
+          window.electronAPI.sendNotification('番茄钟', `完成第 ${pomodoroCount} 个番茄！`);
+
+          // 检查是否需要长休息
+          if (pomodoroCount % POMODOROS_BEFORE_LONG_BREAK === 0) {
+            currentState = 'longBreak';
+            window.electronAPI.sendNotification('番茄钟', '开始长休息吧！');
+          } else {
+            currentState = 'shortBreak';
+            window.electronAPI.sendNotification('番茄钟', '休息一下！');
+          }
+        } else {
+          currentState = 'pomodoro';
+          window.electronAPI.sendNotification('番茄钟', '休息结束，开始专注！');
+        }
+
+        timeLeft = getStateTime();
+        statusLabel.textContent = getStateLabel();
+        updateDisplay();
+        btnStart.textContent = '开始';
+      }
+    }
+
+    // 开始/暂停
+    btnStart.addEventListener('click', () => {
+      if (isRunning) {
+        clearInterval(timerId);
+        timerId = null;
+        isRunning = false;
+        btnStart.textContent = '开始';
+      } else {
+        isRunning = true;
+        btnStart.textContent = '暂停';
+        timerId = setInterval(tick, 1000);
+      }
+      updateDisplay();
+    });
+
+    // 重置
+    btnReset.addEventListener('click', () => {
+      if (timerId) {
+        clearInterval(timerId);
+        timerId = null;
+      }
+      isRunning = false;
+      timeLeft = getStateTime();
+      btnStart.textContent = '开始';
+      updateDisplay();
+    });
+
+    // 切换状态
+    function switchState(newState) {
+      if (timerId) {
+        clearInterval(timerId);
+        timerId = null;
+      }
+      isRunning = false;
+      currentState = newState;
+      timeLeft = getStateTime();
+      btnStart.textContent = '开始';
+
+      // 更新按钮样式
+      stateBtns.forEach(btn => {
+        btn.classList.remove('active');
+        if (btn.dataset.state === newState) {
+          btn.classList.add('active');
+        }
+      });
+
+      statusLabel.textContent = getStateLabel();
+      updateDisplay();
+    }
+
+    // 状态按钮点击事件
+    stateBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        switchState(btn.dataset.state);
+      });
+    });
+
+    // 标题栏按钮
+    btnMinimize.addEventListener('click', () => {
+      window.electronAPI.minimizeWindow();
+    });
+
+    btnClose.addEventListener('click', () => {
+      window.electronAPI.closeWindow();
+    });
+
+    // 初始化显示
+    updateDisplay();
+  </script>
+</body>
+</html>
